@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yield Prediction - AgriPredict</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <header>
+        <div class="logo"><a href="dashboard.html">AgriPredict</a></div>
+        <nav class="nav-links">
+            <a href="dashboard.html" class="btn btn-outline">Back to Dashboard</a>
+        </nav>
+    </header>
+
+    <div class="container" style="max-width: 800px;">
+        <h2 class="mt-2 text-center">Estimate Crop Yield</h2>
+        <div class="card" style="margin-top: 2rem;">
+            <form id="yieldForm">
+                <div class="form-group">
+                    <label>Crop Type</label>
+                    <select name="Crop" class="form-control" required>
+                        <option value="Rice">Rice</option>
+                        <option value="Wheat">Wheat</option>
+                        <option value="Maize">Maize</option>
+                        <option value="Soybean">Soybean</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Farm Area (Hectares)</label>
+                    <input type="number" step="0.1" name="Area" class="form-control" value="10" required>
+                </div>
+                <div class="form-group">
+                    <label>Rainfall (mm)</label>
+                    <input type="number" step="0.1" name="Rainfall" class="form-control" value="200" required>
+                </div>
+                <div class="form-group">
+                    <label>Fertilizer Amount (kg)</label>
+                    <input type="number" step="0.1" name="Fertilizer" class="form-control" value="100" required>
+                </div>
+                <button type="submit" class="btn" style="width: 100%;">Predict Yield</button>
+            </form>
+        </div>
+
+        <div id="resultCard" class="card hidden text-center"
+            style="margin-top: 2rem; border: 2px solid var(--primary);">
+            <h3>Estimated Yield</h3>
+            <h1 id="predictionResult" style="color: var(--primary); font-size: 3rem; margin: 1rem 0;">0</h1>
+            <p id="unitResult">tonnes</p>
+        </div>
+    </div>
+
+    <script type="module">
+        import { fetchAPI, requireAuth } from './js/api.js';
+        requireAuth();
+
+        const form = document.getElementById('yieldForm');
+        const resultCard = document.getElementById('resultCard');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData);
+            // Convert numeric fields
+            const numericFields = ['Area', 'Rainfall', 'Fertilizer'];
+            numericFields.forEach(field => {
+                if (data[field]) data[field] = parseFloat(data[field]);
+            });
+
+            try {
+                const res = await fetchAPI('/predict/yield', {
+                    method: 'POST',
+                    body: JSON.stringify(data)
+                });
+
+                if (res.ok) {
+                    const result = await res.json();
+                    document.getElementById('predictionResult').textContent = result.predicted_yield.toFixed(2);
+                    document.getElementById('unitResult').textContent = result.unit;
+                    resultCard.classList.remove('hidden');
+                    resultCard.scrollIntoView({ behavior: 'smooth' });
+                } else {
+                    alert('Prediction failed');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Error connecting to predictive service');
+            }
+        });
+    </script>
+</body>
+
+</html>

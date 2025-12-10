@@ -1,0 +1,12 @@
+Terminal 1: Frontend
+cd client
+python -m http.server 3000
+
+Terminal 2: Backend Server
+cd server
+$env:JWT_SECRET='mysecret'; npm run dev
+
+Terminal 3: ML Service
+cd ml_service
+uvicorn app:app --reload --port 8000
+

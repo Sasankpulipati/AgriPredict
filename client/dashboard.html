@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - AgriPredict</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <header>
+        <div class="logo">AgriPredict</div>
+        <nav class="nav-links">
+            <span id="userName" style="align-self: center; font-weight: 600;"></span>
+            <button id="logoutBtn" class="btn btn-outline">Logout</button>
+        </nav>
+    </header>
+
+    <div class="container">
+        <h2 class="mt-2">Dashboard</h2>
+        <div class="dashboard-grid">
+            <a href="predict_crop.html" class="card" style="display: block; color: inherit;">
+                <div class="feature-icon">🌱</div>
+                <h3>Predict Optimal Crop</h3>
+                <p>Input soil and weather data to get recommendations.</p>
+            </a>
+            <a href="detect_disease.html" class="card" style="display: block; color: inherit;">
+                <div class="feature-icon">🔍</div>
+                <h3>Detect Disease</h3>
+                <p>Upload a leaf image to check for diseases.</p>
+            </a>
+            <a href="predict_yield.html" class="card" style="display: block; color: inherit;">
+                <div class="feature-icon">📈</div>
+                <h3>Yield Forecast</h3>
+                <p>Estimate harvest yield.</p>
+            </a>
+        </div>
+
+        <h3 style="margin-top: 3rem;">My Farms</h3>
+        <div id="farmList" class="dashboard-grid">
+            <!-- Farms will be loaded here -->
+            <a href="add_farm.html" class="card"
+                style="border: 2px dashed #ddd; display: flex; align-items: center; justify-content: center; min-height: 150px; color: inherit; cursor: pointer;">
+                <p>+ Add Farm</p>
+            </a>
+        </div>
+    </div>
+
+    <script type="module">
+        import { logout, getUser, requireAuth, fetchAPI } from './js/api.js';
+
+        requireAuth();
+
+        const user = getUser();
+        document.getElementById('userName').textContent = user.name;
+        document.getElementById('logoutBtn').addEventListener('click', logout);
+
+        // Load Farms (Example)
+        async function loadFarms() {
+            try {
+                const res = await fetchAPI('/farms');
+                if (res.ok) {
+                    const farms = await res.json();
+                    const list = document.getElementById('farmList');
+                    // Simple render
+                    farms.forEach(farm => {
+                        const el = document.createElement('div');
+                        el.className = 'card';
+                        el.innerHTML = `<h4>${farm.name}</h4><p>${farm.location || 'No location'}</p>`;
+                        list.prepend(el);
+                    });
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        loadFarms();
+    </script>
+</body>
+
+</html>

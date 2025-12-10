@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disease Detection - AgriPredict</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <header>
+        <div class="logo"><a href="dashboard.html">AgriPredict</a></div>
+        <nav class="nav-links">
+            <a href="dashboard.html" class="btn btn-outline">Back to Dashboard</a>
+        </nav>
+    </header>
+
+    <div class="container" style="max-width: 800px;">
+        <h2 class="mt-2 text-center">Plant Disease Detection</h2>
+
+        <div class="card" style="margin-top: 2rem;">
+            <form id="uploadForm">
+                <div class="form-group"
+                    style="text-align: center; padding: 2rem; border: 2px dashed #ccc; border-radius: 8px;">
+                    <input type="file" name="image" id="fileInput" accept="image/*" style="display: none;" required>
+                    <label for="fileInput" class="btn">Choose Image</label>
+                    <p id="fileName" class="mt-2" style="font-size: 0.9rem; color: #666;">No file selected</p>
+                    <img id="preview"
+                        style="max-width: 100%; max-height: 300px; margin-top: 1rem; display: none; border-radius: 8px;">
+                </div>
+                <button type="submit" class="btn" style="width: 100%; margin-top: 1rem;">Analyze</button>
+            </form>
+        </div>
+
+        <div id="resultCard" class="card hidden" style="margin-top: 2rem;">
+            <div style="display: flex; gap: 2rem; align-items: flex-start;">
+                <div style="flex: 1;">
+                    <h3>Analysis Result</h3>
+                    <p style="font-size: 1.2rem; font-weight: bold; margin-top: 0.5rem; color: var(--danger);">
+                        Diagnosis: <span id="labelResult">Unknown</span>
+                    </p>
+                    <p>Confidence: <span id="confidenceResult">0%</span></p>
+
+                    <div class="mt-2"
+                        style="background: #f8f9fa; padding: 1rem; border-radius: 6px; border-left: 4px solid var(--secondary);">
+                        <strong>🔍 Symptoms:</strong>
+                        <p id="symptomsResult" style="margin-top: 0.5rem;">...</p>
+                    </div>
+
+                    <div class="mt-2"
+                        style="background: #fff3cd; padding: 1rem; border-radius: 6px; border-left: 4px solid var(--accent);">
+                        <strong>🛡️ Prevention & Treatment:</strong>
+                        <p id="treatmentResult" style="white-space: pre-line; margin-top: 0.5rem;">...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { fetchAPI, requireAuth } from './js/api.js';
+        requireAuth();
+
+        const fileInput = document.getElementById('fileInput');
+        const preview = document.getElementById('preview');
+        const fileName = document.getElementById('fileName');
+        const form = document.getElementById('uploadForm');
+        const resultCard = document.getElementById('resultCard');
+
+        fileInput.addEventListener('change', () => {
+            const file = fileInput.files[0];
+            if (file) {
+                fileName.textContent = file.name;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('image', file);
+
+            try {
+                // fetchAPI handles FormData content-type automatically
+                const res = await fetchAPI('/predict/disease', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (res.ok) {
+                    const result = await res.json();
+                    document.getElementById('labelResult').textContent = result.label;
+                    document.getElementById('confidenceResult').textContent = (result.confidence * 100).toFixed(1) + '%';
+                    document.getElementById('symptomsResult').textContent = result.symptoms;
+                    document.getElementById('treatmentResult').textContent = result.treatment;
+                    resultCard.classList.remove('hidden');
+                } else {
+                    alert('Analysis failed');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Error connecting to analysis service');
+            }
+        });
+    </script>
+</body>
+
+</html>
